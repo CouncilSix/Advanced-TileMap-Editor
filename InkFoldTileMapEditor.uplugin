@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1",
+	"FriendlyName": "InkFold Tile Map Editor",
+	"Description": "Project-owned extensions for the Paper2D Tile Map editor. Never modifies engine or Paper2D source.",
+	"Category": "Editor",
+	"CreatedBy": "InkFold",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": true,
+	"Installed": false,
+	"Modules": [
+		{ "Name": "InkFoldTileMap", "Type": "Runtime", "LoadingPhase": "Default" },
+		{ "Name": "InkFoldTileMapEditor", "Type": "Editor", "LoadingPhase": "Default" }
+	],
+	"Plugins": [
+		{ "Name": "Paper2D", "Enabled": true }
+	]
+}
