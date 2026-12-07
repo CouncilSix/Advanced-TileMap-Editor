@@ -16,6 +16,7 @@
 #include "InkFoldViewAids.h"
 #include "Engine/Texture2D.h"
 #include "TextureResource.h"
+#include "GlobalRenderResources.h"   // GWhiteTexture (H11)
 #include "InkFoldKeyDispatch.h"
 #include "InkFoldLayerOps.h"
 #include "InkFoldTileLayer.h"
@@ -222,7 +223,7 @@ void FInkFoldEdMode::UpdateHover(FEditorViewportClient* ViewportClient)
 
 void FInkFoldEdMode::RefreshRender(bool bForce)
 {
-	if (Stroke.ConsumeDirty() || bForce)
+	if (NoteTileChange(Stroke.ConsumeDirty() || bForce))
 	{
 		if (UPaperTileMapComponent* Component = FindRenderComponent())
 		{
@@ -593,6 +594,8 @@ void FInkFoldEdMode::DeselectAll()
 
 void FInkFoldEdMode::OnUndoRedo()
 {
+	++CollisionRevision;
+
 	// An interaction cannot survive its transaction being rewritten: end it (keeps whatever it wrote
 	// as one normal step, per the stroke rule) and then make sure the mask still fits the map.
 	if (bInteractionActive)
@@ -1203,6 +1206,68 @@ void FInkFoldEdMode::DrawReferenceImage(const FSceneView* View, FCanvas* Canvas)
 		FLinearColor(1.0f, 1.0f, 1.0f, Reference.Opacity), Resource, /*AlphaBlend=*/ true);
 }
 
+void FInkFoldEdMode::DrawCollisionOverlay(const FSceneView* View, FCanvas* Canvas)
+{
+	if (!EditorState.IsValid() || !EditorState->IsCollisionOverlayEnabled() || !View || !Canvas)
+	{
+		return;
+	}
+
+	UPaperTileMapComponent* Component = FindRenderComponent();
+	UPaperTileMap* Map = Component ? Component->TileMap.Get() : nullptr;
+	if (!Map || !Map->TileLayers.IsValidIndex(Map->SelectedLayerIndex))
+	{
+		return;
+	}
+
+	UPaperTileLayer* Layer = Map->TileLayers[Map->SelectedLayerIndex].Get();
+	if (!Layer || !Layer->ShouldRenderInEditor())
+	{
+		return;   // a hidden layer shows nothing, same as the guides
+	}
+
+	const bool bCollides = Layer->GetLayerCollides();
+	const FIntPoint LayerSize(Layer->GetLayerWidth(), Layer->GetLayerHeight());
+	if (CollisionCacheLayer.Get() != Layer || CollisionCacheRevision != CollisionRevision
+		|| bCollisionCacheCollides != bCollides || CollisionCacheSize != LayerSize)
+	{
+		CollisionRuns = InkFoldCollision::PlanForLayer(Layer);
+		CollisionCacheLayer = Layer;
+		CollisionCacheRevision = CollisionRevision;
+		CollisionCacheSize = LayerSize;
+		bCollisionCacheCollides = bCollides;
+	}
+
+	if (CollisionRuns.IsEmpty())
+	{
+		return;
+	}
+
+	const FTransform ComponentToWorld = Component->GetComponentTransform();
+	const int32 LayerIndex = Map->SelectedLayerIndex;
+	const FLinearColor FillColor(1.0f, 0.35f, 0.1f, 0.35f);
+
+	for (const InkFoldCollision::FRun& Run : CollisionRuns)
+	{
+		FVector2D CornerA;
+		FVector2D CornerB;
+		const bool bOkA = View->WorldToPixel(ComponentToWorld.TransformPosition(
+			Map->GetTilePositionInLocalSpace(static_cast<float>(Run.X0), static_cast<float>(Run.Y), LayerIndex)), CornerA);
+		const bool bOkB = View->WorldToPixel(ComponentToWorld.TransformPosition(
+			Map->GetTilePositionInLocalSpace(static_cast<float>(Run.X1), static_cast<float>(Run.Y + 1), LayerIndex)), CornerB);
+		if (!bOkA || !bOkB)
+		{
+			continue;
+		}
+
+		const float ScreenX = static_cast<float>(FMath::Min(CornerA.X, CornerB.X));
+		const float ScreenY = static_cast<float>(FMath::Min(CornerA.Y, CornerB.Y));
+		const float ScreenW = static_cast<float>(FMath::Abs(CornerB.X - CornerA.X));
+		const float ScreenH = static_cast<float>(FMath::Abs(CornerB.Y - CornerA.Y));
+		Canvas->DrawTile(ScreenX, ScreenY, ScreenW, ScreenH, 0.0f, 0.0f, 1.0f, 1.0f, FillColor, GWhiteTexture, /*AlphaBlend=*/ true);
+	}
+}
+
 void FInkFoldEdMode::SelectByTagOnActiveLayer(FName Tag)
 {
 	if (!EditorState.IsValid() || bInteractionActive)
@@ -1483,7 +1548,9 @@ void FInkFoldEdMode::DrawHUD(FEditorViewportClient* ViewportClient, FViewport* V
 {
 	FEdMode::DrawHUD(ViewportClient, Viewport, View, Canvas);
 
-	DrawReferenceImage(View, Canvas);   // H2c: under the hints and status text
+	DrawCollisionOverlay(View, Canvas);
+
+	DrawReferenceImage(View, Canvas);
 
 	UFont* Font = GEngine->GetSmallFont();
 	const FIntRect CanvasRect = Canvas->GetViewRect();

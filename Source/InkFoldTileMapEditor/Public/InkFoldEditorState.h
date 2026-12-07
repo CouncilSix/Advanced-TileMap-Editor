@@ -286,6 +286,19 @@ public:
 		}
 	}
 
+	//////////////////////////////////////////////////////////////////////////
+		// H11 collision overlay: highlights tiles with collision shapes on the selected layer. VIEW-ONLY (convention 26).
+
+	bool IsCollisionOverlayEnabled() const { return bCollisionOverlayEnabled; }
+	void SetCollisionOverlayEnabled(bool bEnabled)
+	{
+		if (bCollisionOverlayEnabled != bEnabled)
+		{
+			bCollisionOverlayEnabled = bEnabled;
+			OnChanged.Broadcast();
+		}
+	}
+
 	/** Fires after a lock changed. */
 	FSimpleMulticastDelegate OnLocksChanged;
 
@@ -324,6 +337,7 @@ private:
 
 	// H2 view aids (transient, never saved)
 	bool bGuidesEnabled = false;
+	bool bCollisionOverlayEnabled = false;
 	int32 GuideSpacing = InkFoldGuides::DefaultSpacing;
 	InkFoldReference::FSettings ReferenceSettings;
 	TStrongObjectPtr<UTexture2D> ReferenceTexture;

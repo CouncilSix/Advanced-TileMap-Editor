@@ -13,6 +13,7 @@
 #include "InkFoldStroke.h"
 #include "InkFoldTileTools.h"
 #include "InkFoldTileEdit.h"
+#include "InkFoldCollisionOverlay.h"
 
 class FEditorViewportClient;
 class UPaperTileMap;
@@ -146,10 +147,31 @@ private:
 	/** H2c: draws the reference image (canvas layer, called from DrawHUD). */
 	void DrawReferenceImage(const FSceneView* View, FCanvas* Canvas);
 
+	/** H11: draws the collision overlay of the selected layer (canvas layer, called from DrawHUD). */
+	void DrawCollisionOverlay(const FSceneView* View, FCanvas* Canvas);
+
+	/** H11: counts a tile change (the overlay cache is rebuilt on its next draw). Returns bChanged unchanged. */
+	bool NoteTileChange(bool bChanged)
+	{
+		if (bChanged)
+		{
+			++CollisionRevision;
+		}
+		return bChanged;
+	}
+
 	TSharedPtr<FInkFoldEditorState> EditorState;
 	TArray<TUniquePtr<IInkFoldTool>> Tools;   // indexed by EInkFoldTool, size == EInkFoldTool::Count
 	FInkFoldStroke Stroke;                    // open only while a ModifiesMap() tool is mid-interaction
 	FInkFoldSelectionOverlay SelectionOverlay;
+
+	// H11 collision overlay cache. Rebuilt when the layer, its Collides flag, its size or CollisionRevision changes.
+	TArray<InkFoldCollision::FRun> CollisionRuns;
+	TWeakObjectPtr<UPaperTileLayer> CollisionCacheLayer;
+	FIntPoint CollisionCacheSize = FIntPoint::ZeroValue;
+	int32 CollisionCacheRevision = -1;
+	int32 CollisionRevision = 0;
+	bool bCollisionCacheCollides = false;
 
 	FText ToastText;
 	double ToastExpiryTime = 0.0;

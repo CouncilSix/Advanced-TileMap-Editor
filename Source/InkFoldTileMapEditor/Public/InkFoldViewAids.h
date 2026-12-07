@@ -16,7 +16,7 @@ namespace InkFoldGuides
 {
 	constexpr int32 MinSpacing = 1;
 	constexpr int32 MaxSpacing = 1024;
-	constexpr int32 DefaultSpacing = 16;
+	constexpr int32 DefaultSpacing = 10;
 
 	INKFOLDTILEMAPEDITOR_API int32 ClampSpacing(int32 Spacing);
 

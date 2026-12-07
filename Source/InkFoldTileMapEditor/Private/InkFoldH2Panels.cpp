@@ -124,7 +124,24 @@ TSharedRef<SWidget> FInkFoldTileMapEditor::BuildH2Panels()
 		];
 
 	//////////////////////////////////////////////////////////////////////////
-	// H2b: framing
+	// collision overlay toggle, added under the guides toggle (same area)
+	//////////////////////////////////////////////////////////////////////////
+
+	GuidesBody = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			GuidesBody
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(2.0f)
+		[
+			MakeToggle(LOCTEXT("CollisionToggle", "Show collision"),
+				LOCTEXT("CollisionToggleTip", "Highlight the tiles of the SELECTED layer that have collision shapes in their tile set. Only shows while that layer has Collides turned on and is visible. A view aid: not saved with the map."),
+				[S]() { return S->IsCollisionOverlayEnabled(); },
+				[S]() { S->SetCollisionOverlayEnabled(!S->IsCollisionOverlayEnabled()); })
+		];
+
+	//////////////////////////////////////////////////////////////////////////
+	// framing
 
 	auto FrameMapAction = [this]()
 		{
@@ -265,7 +282,7 @@ TSharedRef<SWidget> FInkFoldTileMapEditor::BuildH2Panels()
 			[
 				SNew(SExpandableArea)
 					.InitiallyCollapsed(false)
-					.AreaTitle(LOCTEXT("GuidesArea", "Chunk guides"))
+					.AreaTitle(LOCTEXT("GuidesArea", "Guides and collision"))
 					.BodyContent()
 					[
 						GuidesBody
