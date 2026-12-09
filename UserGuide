@@ -1,0 +1,148 @@
+# Advanced Tile Map Editor: User Guide
+
+This guide covers everyday use. For install and requirements see the [README](../README.md).
+
+## 1. Opening the editor
+
+- In the Content Browser, right-click a **Tile Map** asset and choose **Edit with InkFold**. If Epic's Tile Map editor is open on the same asset, it is closed first (one editor per asset). A normal double-click still opens Epic's editor.
+- Right-click also offers **Ensure Default Layers** (see section 6). The console command `InkFold.EnsureDefaultLayers` does the same for the assets selected in the Content Browser.
+
+## 2. The window
+
+The default layout has seven tabs. Drag them anywhere; reopen a closed one from the Window menu of the editor.
+
+| Tab | What is in it |
+|---|---|
+| **Viewport** | The map, with a tool options bar above it. The status line (bottom) shows the tool, layer, cell, tag and selection. Hotkey hints are at the top. |
+| **Toolbox** | Tool buttons, plus Flip H / Flip V / Rotate CW / Rotate CCW buttons. |
+| **Tile Palette** | **Tile tags** (collapsible, at the top) and the tile palette. |
+| **Details** | The layer list, the selected layer's properties and the map setup. |
+| **Find & Replace** | Replace one tile with another on the active layer. |
+| **View aids** | Guides, collision overlay, frame buttons, reference image. |
+| **Map Doctor** | A read-only map health check. |
+
+The viewport takes keyboard input while the mouse is over it. If a hotkey does nothing, click in the viewport once.
+
+## 3. Painting
+
+1. In **Tile Palette**, pick a tile set (it remembers the last one used by the map), then click or drag to choose a tile or a rectangle of tiles. That is your **brush**.
+2. Choose a tool (Toolbox or hotkey) and use it on the **selected layer** (the one highlighted in the layer list).
+
+| Tool | Key | Notes |
+|---|---|---|
+| Paint | B | Drag to place the brush. Empty brush cells are gaps, not erasers. |
+| Erase | E | Drag to remove tiles. |
+| Fill | G | Fills a connected area; the brush pattern repeats from the clicked cell. |
+| Pick | I | Click a tile on the map to use it as the brush (switches to Paint). |
+| Line | L | Shift snaps to 45 degrees, Alt draws from the centre. |
+| Rectangle | U | Shift = square, Alt = from the centre. |
+| Oval | Shift+U | Shift = circle, Alt = from the centre. |
+
+For Rectangle and Oval, the options bar has **Filled** and **Outline** buttons. Shape tools write when you release the mouse, so Esc cancels cleanly.
+
+Every drag, fill or shape is **one undo step**.
+
+If a tool does not work, the status line says why in red (no brush, layer hidden, layer locked, no layer selected).
+
+## 4. Selecting
+
+| Tool | Key | Notes |
+|---|---|---|
+| Marquee | M | Drag a rectangle. A plain click deselects. |
+| Ellipse marquee | Shift+M | Drag an ellipse. |
+| Wand | W | Click a tile to select matching tiles (connected by default; the options bar has a **global** toggle). Matches the exact tile, flip flags included. |
+| Move | V | Press **inside** the selection and drag to move the selected tiles. Esc cancels. |
+
+**Combining:** hold Shift to add, Alt to subtract, Ctrl to intersect. The options bar buttons set the default (Replace / Add / Subtract / Intersect).
+
+While a selection exists, Paint, Erase, Fill and shape tools only affect cells inside it.
+
+Other selection keys: Ctrl+A select all, Ctrl+D deselect, Ctrl+Shift+I invert, Esc deselect. Selection changes are undoable. **Frame selection** (F) zooms to it.
+
+## 5. Clipboard, transforms and moving
+
+- **Ctrl+C** copies the selected tiles of the active layer. **Ctrl+X** cuts them (one undo step).
+- **Ctrl+V** starts a floating paste: a green outline follows the cursor, **click to place**, Esc to cancel. Flip and rotate work on the floating copy before you place it. A paste is not clipped to the old selection; the pasted area becomes the selection.
+- **Delete or Backspace** clears the selected tiles.
+- **Shift+H / Shift+V** flip horizontally / vertically; **Z / Shift+Z** rotate clockwise / counter-clockwise. These act on the selected tiles in place, including each tile's flip flags. A transform that would leave the map is refused.
+- **Arrow keys** move the selected tiles by one tile. A move that would leave the map is refused (tiles are never destroyed).
+
+## 6. Layers
+
+The layer list is in the **Details** tab. Index 0 is the front layer.
+
+- Buttons: **Add** (above the selected layer), **Duplicate**, **Delete**, **Up**, **Down**, **Rename**; each is one undo step. Right-click for the same actions plus **Set role**. Drag the grip under the list to resize it.
+- **Eye**: show or hide a layer in the editor. Selection and painting tools do not work on a hidden layer.
+- **Lock**: a locked layer refuses everything that writes tiles (tools, clear, cut, paste, transforms, nudge, Replace). Selecting, Pick and Copy still work. Locks are per window and not saved.
+- **Role badge**: a coloured square and a role label. Roles are Overhead, Markers, Shadows, Wall_Decor, Walls, Foliage, Ground_Decor, Ground, BelowGround, Background, or none ("plain"). Setting a role on a plain layer converts it to the InkFold layer type and keeps its tiles.
+- **Dim** toggle: shows layers other than the selected one darker, and locked layers darker still. View only.
+
+**Layer keys** (viewport): `]` / `[` select the layer above / below, Ctrl+`]` / Ctrl+`[` move the selected layer up / down (one undo step), **K** toggles its lock.
+
+### Ensure Default Layers
+
+Adds any missing standard layers, top to bottom: Markers, Overhead, Wall_Decor, Walls, Shadows, Foliage, Ground_Decor, Ground, BelowGround, Background. Layers are matched by name (not case-sensitive). A plain layer with a standard name is converted in place, keeping its tiles. Existing layers are never reordered. New Ground and Walls layers get collision on. Safe to run repeatedly; one undo step; nothing to do means no undo entry.
+
+## 7. Find & Replace
+
+In the **Find & Replace** tab:
+
+1. Pick a tile (**I**) from the map, or choose palette tiles.
+2. **Find =** captures the first brush tile as the tile to find. **With =** captures the replacement (or **With = empty** removes the found tile).
+3. **Replace on layer** replaces every Find tile on the active layer, inside the selection if there is one.
+
+Matching is exact, flip flags included. The previews draw the unflipped tile; the text beside them names any flip flags. One undo step. Refused on a locked layer.
+
+## 8. Map Doctor
+
+In the **Map Doctor** tab press **Run Map Doctor**. It never changes the map. It lists problems by severity (errors, warnings, notes): missing or wrongly-roled standard layers, standard layers out of order, tiles whose tile set is gone, tile indices outside their tile set, layers whose size differs from the map, empty layers, and layers with collision on but no tiles. Click a row to select that layer. Results are a snapshot: run it again after fixing something. A fresh default-layers map shows 10 notes; that is normal.
+
+## 9. View aids
+
+All view aids are editor state: they never change the map and are not saved with it.
+
+- **Chunk guides:** a line every N tiles (default 16, set in Preferences). Drawn on the selected layer's plane; hidden while that layer is hidden.
+- **Show collision:** highlights, in translucent red-orange, the tiles of the **selected layer** that have collision shapes in their tile set, but only while that layer has **Collides** turned on. It shows what the tile and layer say, not whether the map will build collision. It does not refresh when you edit collision in the Tile Set editor until a tile or layer changes (toggle it off and on).
+- **Frame map (Home) / Frame selection (F):** zoom the view.
+- **Reference image:** show a texture over the map for tracing. Set the texture, opacity, scale (0.01 to 5) and offset (map pixels, up to 1000 either way); **Fit to map** scales it to fit. It is drawn on top of the tiles. It is remembered per map in your user settings (not in the map) and restored when you reopen the map.
+
+## 10. Tile tags
+
+A tag is the tile's **User Data Name** in the tile set asset: one tag per tile, flip flags ignored. In **Tile Palette > Tile tags**:
+
+- **Set Tag** / **Clear Tag** act on the tiles of the current brush. This edits the **tile set** (one undo step, marks the tile set modified; save it).
+- **Copy Tag** puts the first brush tile's tag into the box. **Select Tag** selects matching tiles on the active layer, combined with the selection by the options bar choice.
+- Tagged tiles show a small marker in the palette, and the status line shows the tag under the cursor.
+
+## 11. Preferences
+
+**Editor Preferences > Plugins > InkFold Tile Map Editor**:
+
+- Dim on/off, brightness of non-selected layers (default 0.5), brightness of locked layers (default 0.25; the stronger dim wins, they do not stack).
+- Default guide spacing, layer list height.
+- **Icon set** (see below).
+
+Values are read when a window opens. Out-of-range values are corrected silently.
+
+## 12. Icons
+
+Every button shows its icon if one exists, otherwise a text label, so a missing icon is never a problem.
+
+Source priority per icon: an **icon set asset** (Content Browser > Miscellaneous > Data Asset > InkFoldIconSet, assigned in Preferences) wins over the PNG file, then an SVG file, then text. Files live in the plugin's `Resources/Icons/` folder as `InkFold_<Id>.png`. Author at 16x16 (the tag marker at 8x8); 32x32 art is accepted and drawn at half size. Tool icons also look for `InkFold_<Id>@2x.png`. Tab icons are `Resources/Icons/Tabs/InkFoldTab_<Id>.png`. For icon set textures use Filter = Nearest, Compression = UserInterface2D, no mipmaps.
+
+The console command `InkFold.IconCheck` lists missing icons and wrong sizes. If an edited file does not refresh, restart the editor.
+
+## 13. Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| Nothing happens when painting | Read the red line in the status bar: no brush, layer hidden, layer locked, or no layer selected. |
+| A hotkey does nothing | The viewport does not have keyboard focus: click in it. |
+| Selection tools refuse | The selected layer is hidden. |
+| Build error `LNK1104` or UBA 9001 | A running editor holds the DLL. Close every `UnrealEditor*.exe` and rebuild. |
+| Odd behaviour after pulling new code | Do a full build; do not use Live Coding with this plugin. |
+| Tile tags changed but the tile set shows no `*`/dirty state | Check the tile set asset in the Content Browser and save it. |
+
+## 14. Running the tests
+
+In the editor console: `Automation RunTests InkFold` (or a group such as `InkFold.Keys`). Leave Editor Preferences at the defaults while running the full suite.
