@@ -1,4 +1,4 @@
-# InkFold Tile Map Editor
+# Advanced Tile Map Editor
 
 An Aseprite-style tile map editor for Unreal Engine 5.7's **Paper2D** tile maps. It opens in its own editor window, next to (not instead of) Epic's stock Tile Map editor, and adds selection tools, shape tools, a clipboard, layer roles, layer locks, Find & Replace, a map health check and a set of view aids.
 
